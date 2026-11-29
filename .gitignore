@@ -1,0 +1,12 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+data/
+output/
+dist/
+*.pth
+*.pth.tar
+*.pt
+*.npz
+.DS_Store

@@ -1,0 +1,60 @@
+# Constellation experiment (constellation.sh, stargraph.sh, hybrid.sh), PneumoniaMNIST @ 224 -- a
+# held-out CONFIRMATION task (focused arm set, see constellation_fullpaper.sh). The protocol is
+# configs/constellation_breast.yml's, unchanged (ImageNet-pretrained sr_* backbone fine-tuned end to
+# end, AdamW 1e-3 cosine, 60 epochs, batch 32, plain cross-entropy, model_best by val AUC, the same
+# geometric training augmentation for every arm, the input encoding applied AFTER it); only the
+# flip differs (binary, as breast). Gray paediatric chest X-ray, replicated to RGB by the loader,
+# transform on one channel (CH=1, as breast); ImageNet mean/std as every constellation config.
+#
+# Augmentation: random resized crop + horizontal flip slot, run on the GPU (--aug-device gpu) so the
+# crop of a (seed, batch) is the same for every arm -- the arm comparisons are paired.
+#   scale 0.8-1.0   the frame is the whole chest; keep >= 80 % of the area so neither lung base
+#                   nor apex (where consolidation often sits) is cropped away
+#   ratio 3/4-4/3   torchvision's default aspect jitter
+#   hflip 0         disabled. The label (pneumonia or not) does not depend on side, but a PA/AP chest
+#                   film has a fixed handedness: heart shadow and aortic knob on the image's right
+#                   (patient's left), gastric bubble under the left hemidiaphragm, the right
+#                   hemidiaphragm higher. A mirror makes every training image a situs-inversus
+#                   chest that never occurs at test time, and the constellation links (h differences,
+#                   e.g. across the cardiac border) would see a sign flip that is not in the data.
+#                   Conservative choice, same as organs: no flip, the crop is the only augmentation
+#   vflip 0         NOT valid: the cranio-caudal axis is anatomical
+#   no photometric jitter: every encoding (stars, links, Haar bands) is an intensity statistic of
+#                   the image, so brightness/contrast jitter would change the quantity under
+#                   comparison rather than regularise the fit
+# Selection: model_best by AUC on the official val split; reported: the official test split.
+loss_name: ce
+dataset: image_folder
+num_classes: 2
+img_size: 224
+train_split: train
+val_split: val
+test_split: test
+amp: False
+pretrained: True
+weights: null
+model_ema: False
+batch_size: 32
+opt: adamw
+lr: 1e-3
+min_lr: 1e-6
+weight_decay: 1e-4
+sched: cosine
+warmup_lr: 1e-6
+warmup_epochs: 3
+cooldown_epochs: 0
+epochs: 60
+eval_metric: auc_roc
+smoothing: 0.0
+clip_grad: 1.0
+checkpoint_hist: 1
+# geometric augmentation only (see header)
+scale: [0.8, 1.0]
+ratio: [0.75, 1.3333333]
+color_jitter: 0.0
+train_interpolation: bicubic
+crop_pct: 1.0
+hflip: 0.0
+vflip: 0.0
+mean: [0.485, 0.456, 0.406]
+std: [0.229, 0.224, 0.225]
